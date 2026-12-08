@@ -23,7 +23,7 @@
     "laravel/framework": "^11|^12|^13"
   },
   "require-dev": {
-    "infection/infection": "^0.35.6",
+    "infection/infection": "^0.32 || ^0.35.6",
     "laravel/pint": "^1",
     "masgeek/composer-scripts": "^0.0.2",
     "orchestra/testbench": "^9.0|^10.0|^11.0",
