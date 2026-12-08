@@ -54,7 +54,10 @@
       "@putenv XDEBUG_MODE=coverage",
       "@php vendor/bin/phpunit --coverage-text --coverage-clover coverage/clover.xml"
     ],
-    "coverage:badge": "@php vendor/bin/phpunit --coverage-clover coverage/clover.xml"
+    "coverage:badge": [
+          "@putenv XDEBUG_MODE=coverage",
+          "@php vendor/bin/phpunit --coverage-clover coverage/clover.xml"
+      ]
   },
   "config": {
     "optimize-autoloader": true,
