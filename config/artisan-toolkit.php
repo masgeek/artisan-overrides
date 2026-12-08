@@ -39,6 +39,9 @@ return [
         // Target directory for make:repo and make:api-scaffold repositories.
         'repositories' => 'app/Repositories',
 
+        // Target directory for make:repo --with-interface interfaces.
+        'repository_interfaces' => 'app/Repositories/Contracts',
+
         // Target directory for make:service.
         'services' => 'app/Services',
 
@@ -54,8 +57,14 @@ return [
         // Target directory for generated resource collections.
         'resource_collections' => 'app/Http/Resources/Collections',
 
-        // Target directory for generated form request classes.
+        // Target directory for make:request, make:api-endpoint and make:api-scaffold requests.
         'requests' => 'app/Http/Requests',
+
+        // Target directory for make:api-scaffold --with-tests feature tests.
+        'tests' => 'tests/Feature',
+
+        // Target directory for make:api-scaffold --with-factory model factories.
+        'factories' => 'database/factories',
 
         // Directories model:prune-orphaned and model:analyze scan for models.
         'model_scan' => [
@@ -158,6 +167,10 @@ return [
     // Root directory searched for references before a model is called orphaned.
     'prune_search_root' => 'app',
 
+    // When true (default), the schema dump includes the schema prefix.
+    // Set to false to generate schema-agnostic dumps that can be run against any database schema.
+    'schema_dump_include_schema' => true,
+
     /*
     |--------------------------------------------------------------------------
     | Custom Commands
@@ -193,6 +206,9 @@ return [
         // Appends a single method and form request to an existing controller.
         'make:api-endpoint' => \Masgeek\ArtisanToolkit\Commands\MakeApiEndpointCommand::class,
 
+        // Creates a FormRequest, optionally inferring rules from a model's columns.
+        'make:request' => \Masgeek\ArtisanToolkit\Commands\MakeRequestCommand::class,
+
         // Model tools --------------------------------------------------------
 
         // Lists a model's relationships, including those on its base model.
@@ -206,6 +222,9 @@ return [
 
         // Reports model attributes that are never referenced in the codebase.
         'model:find-unused' => \Masgeek\ArtisanToolkit\Commands\ModelFindUnusedCommand::class,
+
+        // Compares $fillable and $casts against the model's actual table columns.
+        'model:fillable-audit' => \Masgeek\ArtisanToolkit\Commands\ModelFillableAuditCommand::class,
 
         // Queues -------------------------------------------------------------
 
@@ -223,6 +242,12 @@ return [
         // Compares this config against the package defaults.
         'config:diff' => \Masgeek\ArtisanToolkit\Commands\ConfigDiffCommand::class,
 
+        // Compares two env files by key without printing any values.
+        'env:diff' => \Masgeek\ArtisanToolkit\Commands\EnvDiffCommand::class,
+
+        // Fixes an env file by adding missing keys and commenting duplicates/empty values.
+        'env:fix' => \Masgeek\ArtisanToolkit\Commands\EnvFixCommand::class,
+
         // Runs a single seeder class without the full DatabaseSeeder.
         'db:seed-partial' => \Masgeek\ArtisanToolkit\Commands\DbSeedPartialCommand::class,
 
@@ -231,5 +256,89 @@ return [
 
         // Lists routes matching a keyword or pattern.
         'route:filter' => \Masgeek\ArtisanToolkit\Commands\RouteFilterCommand::class,
+
+        // Moved from masgeek/composer-scripts ---------------------------------
+
+        // Clears optimize caches; --phpstan also deletes the PHPStan result cache (see cache_reset).
+        'cache:reset' => \Masgeek\ArtisanToolkit\Commands\CacheResetCommand::class,
+
+        // migrate:fresh only against a database matching db_fresh_test.allowed_patterns.
+        'db:fresh-test' => \Masgeek\ArtisanToolkit\Commands\DbFreshTestCommand::class,
+
+        // Exits non-zero when migrations are pending; for CI.
+        'migrate:check' => \Masgeek\ArtisanToolkit\Commands\MigrateCheckCommand::class,
+
+        // Runs only the tests related to files changed since a git ref (see test_changed).
+        'test:changed' => \Masgeek\ArtisanToolkit\Commands\TestChangedCommand::class,
+
+        // Runs ide-helper generate, meta and models --write; skipped when the package is missing.
+        'ide:helper' => \Masgeek\ArtisanToolkit\Commands\IdeHelperCommand::class,
+
+        // Runs code:models, ide-helper:models --write and Pint on the models directory.
+        'models:generate' => \Masgeek\ArtisanToolkit\Commands\ModelsGenerateCommand::class,
+
+        // Runs the built-in serve command with the port from DEV_PORT (see dev_serve).
+        'dev:serve' => \Masgeek\ArtisanToolkit\Commands\DevServeCommand::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | cache:reset
+    |--------------------------------------------------------------------------
+    */
+
+    'cache_reset' => [
+        // Directory cache:reset --phpstan deletes. Null uses PHPStan's default,
+        // <system temp dir>/phpstan. Set it to your tmpDir if you changed it in phpstan.neon.
+        'phpstan_cache_path' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | db:fresh-test
+    |--------------------------------------------------------------------------
+    */
+
+    'db_fresh_test' => [
+        // db:fresh-test only runs when the database name (or, for SQLite, the file
+        // name without extension) matches one of these patterns (Str::is syntax).
+        // It never runs in the production environment.
+        'allowed_patterns' => ['*_test', '*_testing', 'test_*', 'testing', ':memory:'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | test:changed
+    |--------------------------------------------------------------------------
+    */
+
+    'test_changed' => [
+        // Project root used for git and test lookup. Null uses base_path().
+        'root' => null,
+
+        // Directories searched for a test matching a changed source file:
+        // app/Foo/Bar.php -> tests/Unit/Foo/BarTest.php and tests/Feature/Foo/BarTest.php.
+        'test_dirs' => ['tests/Unit', 'tests/Feature'],
+
+        // Source directories whose files are mapped to tests.
+        'source_dirs' => ['app', 'src'],
+
+        // Command used to run each test file. Null picks vendor/bin/pest when present,
+        // otherwise vendor/bin/phpunit.
+        'runner' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | dev:serve
+    |--------------------------------------------------------------------------
+    */
+
+    'dev_serve' => [
+        // Host dev:serve binds when --host is not given.
+        'host' => '127.0.0.1',
+
+        // Port used when neither --port nor the DEV_PORT environment variable is set.
+        'port' => 8000,
     ],
 ];
