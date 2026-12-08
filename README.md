@@ -17,6 +17,7 @@ Every command is opt-out. Nothing replaces a built-in unless you enable it in th
   - [Overrides](#overrides)
   - [Scaffolding](#scaffolding)
   - [Model tooling](#model-tooling)
+  - [Development and CI](#development-and-ci)
   - [Queues](#queues)
   - [Utilities](#utilities)
 - [Configuration reference](#configuration-reference)
@@ -487,6 +488,86 @@ All three fail with a clear message if `queues` is empty.
 
 ---
 
+### Development and CI
+
+Commands moved here from `masgeek/composer-scripts`, which is now framework-agnostic.
+
+#### `dev:serve`
+
+Runs the built-in `serve` command with the port from the `DEV_PORT` environment variable
+(then `dev_serve.port`, default `8000`) and host from `dev_serve.host`.
+
+```bash
+php artisan dev:serve
+DEV_PORT=9000 php artisan dev:serve
+php artisan dev:serve --host=0.0.0.0 --port=8080
+```
+
+#### `cache:reset`
+
+Runs `optimize:clear`. With `--phpstan` it also deletes PHPStan's result cache directory
+(`cache_reset.phpstan_cache_path`, default `<system temp dir>/phpstan`).
+
+```bash
+php artisan cache:reset
+php artisan cache:reset --phpstan
+```
+
+#### `db:fresh-test`
+
+Runs `migrate:fresh` (optionally `--seed`), but **only** when the database name matches
+`db_fresh_test.allowed_patterns` (default `*_test`, `*_testing`, `test_*`, `testing`, `:memory:`; for SQLite the file name
+without extension is matched too). It refuses with exit code 1 otherwise, and never runs in the `production` environment.
+
+```bash
+php artisan db:fresh-test --seed
+php artisan db:fresh-test --database=mysql_testing
+```
+
+#### `migrate:check`
+
+Exits non-zero when migrations are pending; for CI.
+
+```bash
+php artisan migrate:check
+php artisan migrate:check --database=mysql --path=database/migrations/tenant
+```
+
+#### `test:changed`
+
+Runs only the tests related to files changed since a git ref (default `HEAD`, plus untracked files). A changed
+`*Test.php` under `tests/` runs as is; a changed source file `app/Foo/Bar.php` maps to
+`tests/Unit/Foo/BarTest.php` and `tests/Feature/Foo/BarTest.php` when they exist (see `test_changed`).
+The exit code is non-zero when any test run fails.
+
+```bash
+php artisan test:changed
+php artisan test:changed --base=origin/develop
+php artisan test:changed --dry-run
+```
+
+#### `ide:helper`
+
+Runs `ide-helper:generate`, `ide-helper:meta` and `ide-helper:models --write` from
+`barryvdh/laravel-ide-helper`. Steps are skipped with a warning when the package is not installed.
+
+```bash
+php artisan ide:helper
+php artisan ide:helper --no-models
+```
+
+#### `models:generate`
+
+Runs `code:models` (if a package registers it), `ide-helper:models --write` (if installed), then Pint on the first
+`paths.model_scan` directory (if `laravel/pint` is installed). Missing steps are skipped with a warning.
+
+```bash
+php artisan models:generate
+php artisan models:generate --no-format
+```
+
+---
+
 ### Utilities
 
 #### `env:diff`
@@ -597,6 +678,14 @@ php artisan db:seed-partial "Database\Seeders\UserSeeder"
 | `queues` | `['default', 'high', 'low']` | Queues managed by `queues:*` |
 | `queue_timeout` | `60` | Seconds passed to `queue:listen` |
 | `prune_search_root` | `app` | Root directory for reference scanning |
+| `cache_reset.phpstan_cache_path` | `null` | Directory `cache:reset --phpstan` deletes (null = `<temp>/phpstan`) |
+| `db_fresh_test.allowed_patterns` | `['*_test', ...]` | Database names `db:fresh-test` may wipe |
+| `test_changed.root` | `null` | Project root for `test:changed` (null = `base_path()`) |
+| `test_changed.test_dirs` | `['tests/Unit', 'tests/Feature']` | Where `test:changed` looks for matching tests |
+| `test_changed.source_dirs` | `['app', 'src']` | Source directories mapped to tests |
+| `test_changed.runner` | `null` | Command that runs each test file (null = pest or phpunit) |
+| `dev_serve.host` | `127.0.0.1` | Host for `dev:serve` |
+| `dev_serve.port` | `8000` | Port for `dev:serve` when `DEV_PORT` is unset |
 | `schema_dump_include_schema` | `true` | Keep the schema prefix in `schema:dump` output; `false` makes dumps schema-agnostic |
 
 Each entry is documented inline in `config/artisan-toolkit.php`.
