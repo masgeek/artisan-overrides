@@ -9,7 +9,7 @@ vendor/bin/phpunit --filter X # single test
 vendor/bin/pint               # lint/fix
 ```
 
-Coverage threshold in CI is 70%.
+Coverage threshold in CI is 80%.
 
 ## Architecture
 

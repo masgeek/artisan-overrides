@@ -44,11 +44,11 @@ jobs:
       - name: Run tests with coverage
         run: composer run test:coverage
 
-      - name: Check coverage threshold (≥75%)
+      - name: Check coverage threshold (≥80%)
         uses: ericsizemore/phpunit-coverage-check-action@2.0.0
         with:
           clover_file: coverage/clover.xml
-          threshold: 70
+          threshold: 80
 
       - name: Upload coverage report
         uses: actions/upload-artifact@v7

@@ -184,7 +184,7 @@ Branches: `main` (stable) ← `develop` (integration).
 
 | Event | Action |
 |---|---|
-| Push to any branch | Unit tests (PHP 8.4, SQLite, coverage ≥ 70%) |
+| Push to any branch | Unit tests (PHP 8.4, SQLite, coverage ≥ 80%) |
 | PR to `main` or `develop` | Unit tests |
 | Push to `develop` | Auto PR to `main` |
 | Push to `main` | Auto bump-tag + GitHub release |
