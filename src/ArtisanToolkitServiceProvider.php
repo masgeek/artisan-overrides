@@ -56,6 +56,13 @@ class ArtisanToolkitServiceProvider extends ServiceProvider
                 'db:seed-partial' => \Masgeek\ArtisanToolkit\Commands\DbSeedPartialCommand::class,
                 'app:status' => \Masgeek\ArtisanToolkit\Commands\AppStatusCommand::class,
                 'route:filter' => \Masgeek\ArtisanToolkit\Commands\RouteFilterCommand::class,
+                'cache:reset' => \Masgeek\ArtisanToolkit\Commands\CacheResetCommand::class,
+                'db:fresh-test' => \Masgeek\ArtisanToolkit\Commands\DbFreshTestCommand::class,
+                'migrate:check' => \Masgeek\ArtisanToolkit\Commands\MigrateCheckCommand::class,
+                'test:changed' => \Masgeek\ArtisanToolkit\Commands\TestChangedCommand::class,
+                'ide:helper' => \Masgeek\ArtisanToolkit\Commands\IdeHelperCommand::class,
+                'models:generate' => \Masgeek\ArtisanToolkit\Commands\ModelsGenerateCommand::class,
+                'dev:serve' => \Masgeek\ArtisanToolkit\Commands\DevServeCommand::class,
             ],
 
         ];

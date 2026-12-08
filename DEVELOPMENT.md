@@ -150,6 +150,11 @@ $commands  = array_merge($defaults['commands'],  config('artisan-toolkit.command
 
 4. Add `tests/YourCommandTest.php` extending `TestCase`.
 
+   Commands that shell out (git, test runners, Pint) use `Illuminate\Support\Facades\Process`, so tests use
+   `Process::fake()`. Fake patterns are matched against the quoted command line, so use wildcards such as `'*diff*'`.
+   Commands that call optional packages go through `Concerns\CallsOptionalCommands`; fake the other package's
+   command in tests (see `MovedCommandsTest::fakeCommand()`).
+
 ---
 
 ## Conventions

@@ -256,5 +256,89 @@ return [
 
         // Lists routes matching a keyword or pattern.
         'route:filter' => \Masgeek\ArtisanToolkit\Commands\RouteFilterCommand::class,
+
+        // Moved from masgeek/composer-scripts ---------------------------------
+
+        // Clears optimize caches; --phpstan also deletes the PHPStan result cache (see cache_reset).
+        'cache:reset' => \Masgeek\ArtisanToolkit\Commands\CacheResetCommand::class,
+
+        // migrate:fresh only against a database matching db_fresh_test.allowed_patterns.
+        'db:fresh-test' => \Masgeek\ArtisanToolkit\Commands\DbFreshTestCommand::class,
+
+        // Exits non-zero when migrations are pending; for CI.
+        'migrate:check' => \Masgeek\ArtisanToolkit\Commands\MigrateCheckCommand::class,
+
+        // Runs only the tests related to files changed since a git ref (see test_changed).
+        'test:changed' => \Masgeek\ArtisanToolkit\Commands\TestChangedCommand::class,
+
+        // Runs ide-helper generate, meta and models --write; skipped when the package is missing.
+        'ide:helper' => \Masgeek\ArtisanToolkit\Commands\IdeHelperCommand::class,
+
+        // Runs code:models, ide-helper:models --write and Pint on the models directory.
+        'models:generate' => \Masgeek\ArtisanToolkit\Commands\ModelsGenerateCommand::class,
+
+        // Runs the built-in serve command with the port from DEV_PORT (see dev_serve).
+        'dev:serve' => \Masgeek\ArtisanToolkit\Commands\DevServeCommand::class,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | cache:reset
+    |--------------------------------------------------------------------------
+    */
+
+    'cache_reset' => [
+        // Directory cache:reset --phpstan deletes. Null uses PHPStan's default,
+        // <system temp dir>/phpstan. Set it to your tmpDir if you changed it in phpstan.neon.
+        'phpstan_cache_path' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | db:fresh-test
+    |--------------------------------------------------------------------------
+    */
+
+    'db_fresh_test' => [
+        // db:fresh-test only runs when the database name (or, for SQLite, the file
+        // name without extension) matches one of these patterns (Str::is syntax).
+        // It never runs in the production environment.
+        'allowed_patterns' => ['*_test', '*_testing', 'test_*', 'testing', ':memory:'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | test:changed
+    |--------------------------------------------------------------------------
+    */
+
+    'test_changed' => [
+        // Project root used for git and test lookup. Null uses base_path().
+        'root' => null,
+
+        // Directories searched for a test matching a changed source file:
+        // app/Foo/Bar.php -> tests/Unit/Foo/BarTest.php and tests/Feature/Foo/BarTest.php.
+        'test_dirs' => ['tests/Unit', 'tests/Feature'],
+
+        // Source directories whose files are mapped to tests.
+        'source_dirs' => ['app', 'src'],
+
+        // Command used to run each test file. Null picks vendor/bin/pest when present,
+        // otherwise vendor/bin/phpunit.
+        'runner' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | dev:serve
+    |--------------------------------------------------------------------------
+    */
+
+    'dev_serve' => [
+        // Host dev:serve binds when --host is not given.
+        'host' => '127.0.0.1',
+
+        // Port used when neither --port nor the DEV_PORT environment variable is set.
+        'port' => 8000,
     ],
 ];
