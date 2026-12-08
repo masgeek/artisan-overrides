@@ -31,7 +31,7 @@ final class DbFreshTestCommand extends Command
         $connection = $this->option('database') ?: config('database.default');
         $database = (string) config("database.connections.{$connection}.database", '');
 
-        if (! $this->isDisposable($database)) {
+        if (! $this->isDisposable($database, (string) $connection)) {
             $this->components->error(
                 "Refusing to wipe '{$database}' on connection '{$connection}': the database name does not match "
                 .'artisan-toolkit.db_fresh_test.allowed_patterns ('.implode(', ', $this->patterns()).').'
@@ -47,16 +47,18 @@ final class DbFreshTestCommand extends Command
         ]));
     }
 
-    private function isDisposable(string $database): bool
+    private function isDisposable(string $database, string $connection): bool
     {
         if ($database === '') {
             return false;
         }
 
-        $candidates = [
-            $database,
-            pathinfo($database, PATHINFO_FILENAME),
-        ];
+        $candidates = [$database];
+
+        // Only SQLite databases are file paths; for other drivers the full name must match.
+        if (config("database.connections.{$connection}.driver") === 'sqlite') {
+            $candidates[] = pathinfo($database, PATHINFO_FILENAME);
+        }
 
         foreach ($this->patterns() as $pattern) {
             foreach ($candidates as $candidate) {

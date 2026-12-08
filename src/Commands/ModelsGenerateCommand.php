@@ -24,7 +24,13 @@ final class ModelsGenerateCommand extends Command
 
     public function handle(): int
     {
-        $this->callIfAvailable('code:models', [], 'a package that registers code:models');
+        $generated = $this->callIfAvailable('code:models', [], 'a package that registers code:models');
+
+        if ($generated !== null && $generated !== self::SUCCESS) {
+            $this->components->error('code:models failed.');
+
+            return $generated;
+        }
 
         $annotated = $this->callIfAvailable('ide-helper:models', ['--write' => true], 'barryvdh/laravel-ide-helper');
 

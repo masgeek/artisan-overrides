@@ -32,6 +32,14 @@ final class CacheResetCommand extends Command
 
             if (File::isDirectory($path)) {
                 File::deleteDirectory($path);
+                clearstatcache(true, $path);
+
+                if (File::isDirectory($path)) {
+                    $this->components->error("Could not delete PHPStan result cache: {$path}");
+
+                    return self::FAILURE;
+                }
+
                 $this->components->info("Deleted PHPStan result cache: {$path}");
             } else {
                 $this->components->info("No PHPStan result cache found at {$path}");

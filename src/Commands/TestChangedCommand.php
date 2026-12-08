@@ -75,15 +75,15 @@ final class TestChangedCommand extends Command
     {
         $files = [];
 
-        $diff = Process::path($root)->run(['git', 'diff', '--name-only', '--diff-filter=ACMR', $base]);
+        $diff = Process::path($root)->run(['git', 'diff', '-z', '--relative', '--name-only', '--diff-filter=ACMR', $base]);
         if ($diff->failed()) {
             return null;
         }
 
-        $untracked = Process::path($root)->run(['git', 'ls-files', '--others', '--exclude-standard']);
+        $untracked = Process::path($root)->run(['git', 'ls-files', '-z', '--others', '--exclude-standard']);
 
         foreach ([$diff->output(), $untracked->successful() ? $untracked->output() : ''] as $output) {
-            foreach (preg_split('/\R/', $output) ?: [] as $line) {
+            foreach (explode("\0", $output) as $line) {
                 $line = str_replace('\\', '/', trim($line));
                 if ($line !== '' && str_ends_with($line, '.php')) {
                     $files[$line] = true;
@@ -156,8 +156,15 @@ final class TestChangedCommand extends Command
     {
         $configured = config('artisan-toolkit.test_changed.runner');
 
-        if (is_string($configured) && $configured !== '') {
-            return preg_split('/\s+/', trim($configured)) ?: [];
+        // An array is used verbatim; a string is split on whitespace but keeps "quoted args" together.
+        if (is_array($configured) && $configured !== []) {
+            return array_values(array_map('strval', $configured));
+        }
+
+        if (is_string($configured) && trim($configured) !== '') {
+            preg_match_all('/"([^"]*)"|\'([^\']*)\'|(\S+)/', $configured, $m, PREG_SET_ORDER);
+
+            return array_map(fn (array $x) => ($x[3] ?? '') !== '' ? $x[3] : (($x[2] ?? '') !== '' ? $x[2] : $x[1]), $m);
         }
 
         $pest = $root.'/vendor/bin/pest';

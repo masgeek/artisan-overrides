@@ -37,13 +37,13 @@ class MovedCommandsTest extends TestCase
      *
      * @param  array<string>  $options  Option definitions, e.g. ['write', 'port=']
      */
-    private function fakeCommand(string $name, array $options = []): void
+    private function fakeCommand(string $name, array $options = [], int $exit = 0): void
     {
         $definition = $name.implode('', array_map(fn ($o) => ' {--'.$o.'}', $options));
 
-        $command = new class($definition) extends Command
+        $command = new class($definition, $exit) extends Command
         {
-            public function __construct(string $signature)
+            public function __construct(string $signature, private int $exit = 0)
             {
                 $this->signature = $signature;
                 parent::__construct();
@@ -53,7 +53,7 @@ class MovedCommandsTest extends TestCase
             {
                 MovedCommandsTest::$calls[] = $this->getName().' '.json_encode($this->options());
 
-                return self::SUCCESS;
+                return $this->exit;
             }
         };
 
@@ -126,6 +126,60 @@ class MovedCommandsTest extends TestCase
         $this->assertCount(1, self::$calls);
     }
 
+    public function test_db_fresh_test_does_not_strip_extensions_for_non_sqlite_databases(): void
+    {
+        config()->set('database.connections.testing.driver', 'pgsql');
+        config()->set('database.connections.testing.database', 'customers_test.archive');
+        $this->fakeCommand('migrate:fresh', ['database=', 'seed', 'force']);
+
+        $this->artisan('db:fresh-test')->assertExitCode(1);
+
+        $this->assertCount(0, self::$calls);
+    }
+
+    public function test_models_generate_stops_when_code_models_fails(): void
+    {
+        $this->fakeCommand('code:models', [], 1);
+        $this->fakeCommand('ide-helper:models', ['write']);
+
+        $this->artisan('models:generate', ['--no-format' => true])
+            ->expectsOutputToContain('code:models failed')
+            ->assertExitCode(1);
+
+        $this->assertCount(1, self::$calls);
+    }
+
+    public function test_test_changed_uses_relative_nul_separated_git_output_and_quoted_runner_args(): void
+    {
+        $this->projectWithTests();
+        config()->set('artisan-toolkit.test_changed.runner', 'run-tests --configuration "phpunit local.xml"');
+        Process::fake([
+            '*diff*' => Process::result("tests/Feature/LoginTest.php\0"),
+            '*ls-files*' => Process::result(''),
+            '*run-tests*' => Process::result('ok'),
+        ]);
+
+        $this->artisan('test:changed')->assertExitCode(0);
+
+        Process::assertRan(fn ($p) => in_array('--relative', $p->command, true) && in_array('-z', $p->command, true));
+        Process::assertRan(fn ($p) => $p->command === ['run-tests', '--configuration', 'phpunit local.xml', 'tests/Feature/LoginTest.php']);
+    }
+
+    public function test_test_changed_accepts_the_runner_as_an_array(): void
+    {
+        $this->projectWithTests();
+        config()->set('artisan-toolkit.test_changed.runner', ['run-tests', '--flag with space']);
+        Process::fake([
+            '*diff*' => Process::result("tests/Feature/LoginTest.php\0"),
+            '*ls-files*' => Process::result(''),
+            '*run-tests*' => Process::result('ok'),
+        ]);
+
+        $this->artisan('test:changed')->assertExitCode(0);
+
+        Process::assertRan(fn ($p) => $p->command === ['run-tests', '--flag with space', 'tests/Feature/LoginTest.php']);
+    }
+
     // migrate:check -----------------------------------------------------------
 
     public function test_migrate_check_fails_while_migrations_are_pending_and_passes_after_migrating(): void
@@ -174,7 +228,7 @@ PHP);
     {
         $this->projectWithTests();
         Process::fake([
-            '*diff*' => Process::result("app/Services/Billing.php\ntests/Feature/LoginTest.php\nREADME.md\napp/Missing.php\n"),
+            '*diff*' => Process::result("app/Services/Billing.php\0tests/Feature/LoginTest.php\0README.md\0app/Missing.php\0"),
             '*ls-files*' => Process::result(''),
             '*run-tests*' => Process::result('ok'),
         ]);
@@ -190,7 +244,7 @@ PHP);
     {
         $this->projectWithTests();
         Process::fake([
-            '*diff*' => Process::result("app/Services/Billing.php\n"),
+            '*diff*' => Process::result("app/Services/Billing.php\0"),
             '*ls-files*' => Process::result(''),
         ]);
 
@@ -205,7 +259,7 @@ PHP);
     {
         $this->projectWithTests();
         Process::fake([
-            '*diff*' => Process::result("README.md\n"),
+            '*diff*' => Process::result("README.md\0"),
             '*ls-files*' => Process::result(''),
         ]);
 
@@ -218,7 +272,7 @@ PHP);
     {
         $this->projectWithTests();
         Process::fake([
-            '*diff*' => Process::result("app/Services/Billing.php\n"),
+            '*diff*' => Process::result("app/Services/Billing.php\0"),
             '*ls-files*' => Process::result(''),
             '*run-tests*' => Process::result('boom', exitCode: 1),
         ]);
