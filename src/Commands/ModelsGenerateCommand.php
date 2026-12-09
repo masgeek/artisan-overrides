@@ -20,7 +20,7 @@ final class ModelsGenerateCommand extends Command
     protected $signature = 'models:generate
                             {--no-format : Skip the Pint formatting step}';
 
-    protected $description = 'Regenerate models (code:models), annotate them (ide-helper:models) and format them with Pint';
+    protected $description = 'Regenerate models (code:models), annotate them (ide-helper:models), refresh the IDE meta file (ide-helper:meta) and format them with Pint';
 
     public function handle(): int
     {
@@ -38,6 +38,14 @@ final class ModelsGenerateCommand extends Command
             $this->components->error('ide-helper:models failed.');
 
             return $annotated;
+        }
+
+        $meta = $this->callIfAvailable('ide-helper:meta', [], 'barryvdh/laravel-ide-helper');
+
+        if ($meta !== null && $meta !== self::SUCCESS) {
+            $this->components->error('ide-helper:meta failed.');
+
+            return $meta;
         }
 
         if ($this->option('no-format')) {

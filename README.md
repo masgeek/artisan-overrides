@@ -597,7 +597,7 @@ php artisan ide:helper --no-models
 
 #### `models:generate`
 
-Runs `code:models` (if a package registers it), `ide-helper:models --write` (if installed), then Pint on the first
+Runs `code:models` (if a package registers it), `ide-helper:models --write` and `ide-helper:meta` (if installed), then Pint on the first
 `paths.model_scan` directory (if `laravel/pint` is installed). Missing steps are skipped with a warning.
 
 ```bash

@@ -333,13 +333,15 @@ PHP);
     {
         $this->fakeCommand('code:models');
         $this->fakeCommand('ide-helper:models', ['write']);
+        $this->fakeCommand('ide-helper:meta');
 
         $this->artisan('models:generate', ['--no-format' => true])->assertExitCode(0);
 
-        $this->assertCount(2, self::$calls);
+        $this->assertCount(3, self::$calls);
         $this->assertStringStartsWith('code:models', self::$calls[0]);
         $this->assertStringStartsWith('ide-helper:models', self::$calls[1]);
         $this->assertStringContainsString('"write":true', self::$calls[1]);
+        $this->assertStringStartsWith('ide-helper:meta', self::$calls[2]);
     }
 
     // dev:serve ---------------------------------------------------------------
