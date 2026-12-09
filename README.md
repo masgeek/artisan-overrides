@@ -67,7 +67,10 @@ artisan-toolkit is also a small Composer plugin. Allow it once and the most-used
 | Composer script | Runs |
 |---|---|
 | `composer artisan -- <args>` | `php artisan <args>` |
-| `composer ide` | `php artisan ide:helper` |
+| `composer ide` | `php artisan ide:helper` (generate + meta + models) |
+| `composer ide:generate` | `php artisan ide-helper:generate` |
+| `composer ide:meta` | `php artisan ide-helper:meta` |
+| `composer ide:models` | `php artisan ide-helper:models --write` |
 | `composer model:gen` | `php artisan models:generate` |
 | `composer cache:reset` | `php artisan cache:reset` |
 | `composer migrate:check` | `php artisan migrate:check` |
@@ -590,6 +593,16 @@ php artisan test:changed --dry-run
 Runs `ide-helper:generate`, `ide-helper:meta` and `ide-helper:models --write` from
 `barryvdh/laravel-ide-helper`. Steps are skipped with a warning when the package is not installed.
 
+Each step runs in its own PHP process, so it reads your project's `config/ide-helper.php` and sees the models as they
+are on disk after `code:models` rewrote them. ide-helper has no config key for some CLI options, so set those in
+`config/artisan-toolkit.php` (the `--write` default is used when unset):
+
+```php
+'ide_helper' => [
+    'models_options' => ['--write', '--reset'],
+],
+```
+
 ```bash
 php artisan ide:helper
 php artisan ide:helper --no-models
@@ -597,8 +610,8 @@ php artisan ide:helper --no-models
 
 #### `models:generate`
 
-Runs `code:models` (if a package registers it), `ide-helper:models --write` and `ide-helper:meta` (if installed), then Pint on the first
-`paths.model_scan` directory (if `laravel/pint` is installed). Missing steps are skipped with a warning.
+Runs `code:models` (if a package registers it), `ide-helper:models --write` (if installed), then `pint --dirty`, which
+formats only changed files (if `laravel/pint` is installed). Missing steps are skipped with a warning.
 
 ```bash
 php artisan models:generate
