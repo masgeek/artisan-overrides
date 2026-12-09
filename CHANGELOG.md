@@ -43,8 +43,8 @@ _No notable changes._
 
 ### ⚠️ BREAKING CHANGES
 
-- **generators:** resolve all output paths and namespaces from config — make:resource-full now writes its collection to
-- **config:** replace model_scan_paths with unified paths and base_classes maps — config key 'model_scan_paths' is renamed to
+- **generators:** resolve all output paths and namespaces from config — make:resource-full now writes its collection to `paths.resource_collections` (default `app/Http/Resources/Collections`) instead of `app/Http/Resources/Collection`.
+- **config:** replace model_scan_paths with unified paths and base_classes maps — rename `model_scan_paths` to `paths.model_scan` in your published `config/artisan-toolkit.php`.
 - **commands:** add queues:list, queues:clear, and queues:listen commands — Users must define queues in `artisan-toolkit.queues` configuration.
 
 ### ✨ Features
