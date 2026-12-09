@@ -20,11 +20,13 @@ final class ModelsGenerateCommand extends Command
     protected $signature = 'models:generate
                             {--no-format : Skip the Pint formatting step}';
 
-    protected $description = 'Regenerate models (code:models), annotate them (ide-helper:models), refresh the IDE meta file (ide-helper:meta) and format them with Pint';
+    protected $description = 'Regenerate models (code:models), annotate them (ide-helper:models) and format them with Pint';
 
     public function handle(): int
     {
-        $generated = $this->callIfAvailable('code:models', [], 'a package that registers code:models');
+        $this->reportModelGeneratorConfig();
+
+        $generated =$this->callIfAvailable('code:models', [], 'a package that registers code:models');
 
         if ($generated !== null && $generated !== self::SUCCESS) {
             $this->components->error('code:models failed.');
@@ -32,20 +34,14 @@ final class ModelsGenerateCommand extends Command
             return $generated;
         }
 
-        $annotated = $this->callIfAvailable('ide-helper:models', ['--write' => true], 'barryvdh/laravel-ide-helper');
+        $this->reportIdeHelperConfig();
+
+        $annotated = $this->callFresh('ide-helper:models', $this->ideModelsOptions(), 'barryvdh/laravel-ide-helper');
 
         if ($annotated !== null && $annotated !== self::SUCCESS) {
             $this->components->error('ide-helper:models failed.');
 
             return $annotated;
-        }
-
-        $meta = $this->callIfAvailable('ide-helper:meta', [], 'barryvdh/laravel-ide-helper');
-
-        if ($meta !== null && $meta !== self::SUCCESS) {
-            $this->components->error('ide-helper:meta failed.');
-
-            return $meta;
         }
 
         if ($this->option('no-format')) {
@@ -65,8 +61,7 @@ final class ModelsGenerateCommand extends Command
             return self::SUCCESS;
         }
 
-        $dir = (string) (config('artisan-toolkit.paths.model_scan.0') ?? 'app/Models');
-        $result = Process::path(base_path())->run([PHP_BINARY, $pint, $dir]);
+        $result = Process::path(base_path())->run([PHP_BINARY, $pint, '--dirty']);
 
         $this->output->write($result->output());
 
