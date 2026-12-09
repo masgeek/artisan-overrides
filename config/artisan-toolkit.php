@@ -295,6 +295,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | ide:helper and models:generate
+    |--------------------------------------------------------------------------
+    |
+    | Each ide-helper step runs in its own PHP process, so it sees the models as they are on disk
+    | after code:models rewrote them, and it reads your project's config/ide-helper.php.
+    |
+    */
+
+    'ide_helper' => [
+        // CLI options for ide-helper:models. ide-helper has no config key for these, so set them
+        // here, for example ['--write', '--reset'] or ['--write-mixin'].
+        'models_options' => ['--write'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | db:fresh-test
     |--------------------------------------------------------------------------
     */

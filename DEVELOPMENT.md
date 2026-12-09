@@ -50,7 +50,7 @@ Add this to the **application's** `composer.json`:
     "repositories": [
         {
             "type": "path",
-            "url": "D:\\Dev\\php\\artisan-overrides",
+            "url": "D:\\Dev\\php\\artisan-tooklit",
             "options": {
                 "symlink": true
             }

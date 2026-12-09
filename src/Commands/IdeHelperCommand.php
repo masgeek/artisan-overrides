@@ -25,17 +25,19 @@ final class IdeHelperCommand extends Command
 
     public function handle(): int
     {
+        $this->reportIdeHelperConfig();
+
         $steps = [
             ['ide-helper:generate', []],
             ['ide-helper:meta', []],
         ];
 
         if (! $this->option('no-models')) {
-            $steps[] = ['ide-helper:models', ['--write' => true]];
+            $steps[] = ['ide-helper:models', $this->ideModelsOptions()];
         }
 
-        foreach ($steps as [$name, $arguments]) {
-            $exit = $this->callIfAvailable($name, $arguments, self::PACKAGE);
+        foreach ($steps as [$name, $options]) {
+            $exit = $this->callFresh($name, $options, self::PACKAGE);
 
             if ($exit !== null && $exit !== self::SUCCESS) {
                 $this->components->error("{$name} failed.");
