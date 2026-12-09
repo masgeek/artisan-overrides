@@ -12,6 +12,7 @@ namespace Masgeek\ArtisanToolkit\Composer;
 use Composer\Composer;
 use Composer\IO\IOInterface;
 use Composer\Plugin\PluginInterface;
+use Masgeek\ArtisanToolkit\Support\Artisan;
 
 /**
  * Registers short Composer script aliases for the most-used artisan-toolkit commands, so
@@ -30,6 +31,9 @@ final class Plugin implements PluginInterface
     public const ALIASES = [
         'artisan' => '',
         'ide' => 'ide:helper',
+        'ide:generate' => 'ide-helper:generate',
+        'ide:meta' => 'ide-helper:meta',
+        'ide:models' => 'ide-helper:models --write',
         'model:gen' => 'models:generate',
         'cache:reset' => 'cache:reset',
         'migrate:check' => 'migrate:check',
@@ -53,9 +57,9 @@ final class Plugin implements PluginInterface
         $scripts = $package->getScripts();
         $added = false;
 
-        foreach (self::ALIASES as $name => $command) {
+        foreach (array_keys(self::ALIASES) as $name) {
             if (! array_key_exists($name, $scripts)) {
-                $scripts[$name] = [trim('@php artisan '.$command)];
+                $scripts[$name] = [Artisan::class.'::run'];
                 $added = true;
             }
         }

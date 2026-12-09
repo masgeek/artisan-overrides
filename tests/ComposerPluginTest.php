@@ -8,6 +8,7 @@ use Composer\Composer;
 use Composer\IO\IOInterface;
 use Composer\Package\RootPackageInterface;
 use Masgeek\ArtisanToolkit\Composer\Plugin;
+use Masgeek\ArtisanToolkit\Support\Artisan;
 use PHPUnit\Framework\TestCase;
 
 final class ComposerPluginTest extends TestCase
@@ -40,11 +41,12 @@ final class ComposerPluginTest extends TestCase
     {
         $scripts = $this->activate();
 
-        $this->assertSame(['@php artisan ide:helper'], $scripts['ide']);
-        $this->assertSame(['@php artisan models:generate'], $scripts['model:gen']);
-        $this->assertSame(['@php artisan db:fresh-test'], $scripts['db:fresh']);
-        $this->assertSame(['@php artisan'], $scripts['artisan']);
-        $this->assertCount(count(Plugin::ALIASES), $scripts);
+        $callback = [Artisan::class.'::run'];
+
+        $this->assertSame($callback, $scripts['ide']);
+        $this->assertSame($callback, $scripts['model:gen']);
+        $this->assertSame($callback, $scripts['artisan']);
+        $this->assertSame(array_keys(Plugin::ALIASES), array_keys($scripts));
     }
 
     public function test_existing_scripts_are_never_overwritten(): void
