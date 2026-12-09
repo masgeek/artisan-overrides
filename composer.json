@@ -2,7 +2,7 @@
   "$schema": "https://getcomposer.org/schema.json",
   "name": "masgeek/artisan-toolkit",
   "description": "A collection of custom and override Artisan commands for Laravel. Enable only what you need via a published config.",
-  "type": "library",
+  "type": "composer-plugin",
   "license": "MIT",
   "keywords": [
     "laravel",
@@ -20,9 +20,11 @@
   ],
   "require": {
     "php": "^8.2",
+    "composer-plugin-api": "^2.0",
     "laravel/framework": "^11|^12|^13"
   },
   "require-dev": {
+    "composer/composer": "^2.0",
     "infection/infection": "^0.32 || ^0.35.6",
     "laravel/pint": "^1",
     "masgeek/composer-scripts": "^0.0.2",
@@ -40,6 +42,7 @@
     }
   },
   "extra": {
+    "class": "Masgeek\\ArtisanToolkit\\Composer\\Plugin",
     "laravel": {
       "providers": [
         "Masgeek\\ArtisanToolkit\\ArtisanToolkitServiceProvider"
