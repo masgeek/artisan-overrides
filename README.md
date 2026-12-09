@@ -12,6 +12,7 @@ Every command is opt-out. Nothing replaces a built-in unless you enable it in th
 ## Table of contents
 
 - [Installation](#installation)
+- [Composer aliases](#composer-aliases)
 - [How configuration works](#how-configuration-works)
 - [Command reference](#command-reference)
   - [Overrides](#overrides)
@@ -45,6 +46,47 @@ Verify the install:
 ```bash
 php artisan app:status
 ```
+
+---
+
+## Composer aliases
+
+artisan-toolkit is also a small Composer plugin. Allow it once and the most-used commands get short
+`composer` aliases, so you do not have to type `php artisan`:
+
+```json
+{
+    "config": {
+        "allow-plugins": {
+            "masgeek/artisan-toolkit": true
+        }
+    }
+}
+```
+
+| Composer script | Runs |
+|---|---|
+| `composer artisan -- <args>` | `php artisan <args>` |
+| `composer ide` | `php artisan ide:helper` (generate + meta + models) |
+| `composer ide:generate` | `php artisan ide-helper:generate` |
+| `composer ide:meta` | `php artisan ide-helper:meta` |
+| `composer ide:models` | `php artisan ide-helper:models --write` |
+| `composer model:gen` | `php artisan models:generate` |
+| `composer cache:reset` | `php artisan cache:reset` |
+| `composer migrate:check` | `php artisan migrate:check` |
+| `composer db:fresh` | `php artisan db:fresh-test` |
+| `composer test:changed` | `php artisan test:changed` |
+| `composer dev:serve` | `php artisan dev:serve` |
+| `composer env:diff` | `php artisan env:diff` |
+| `composer env:fix` | `php artisan env:fix` |
+| `composer config:diff` | `php artisan config:diff` |
+| `composer schema:dump` | `php artisan schema:dump` |
+
+Pass options after `--`, for example `composer model:gen -- --no-format`.
+
+- A script with the same name in your own `composer.json` always wins; the plugin never overwrites it.
+- To turn the aliases off, add `"extra": { "artisan-toolkit": { "aliases": false } }` to your `composer.json`.
+- The scripts only exist where artisan-toolkit is installed, and they run through `php artisan`, so each command's own config and safety checks still apply.
 
 ---
 
@@ -551,6 +593,16 @@ php artisan test:changed --dry-run
 Runs `ide-helper:generate`, `ide-helper:meta` and `ide-helper:models --write` from
 `barryvdh/laravel-ide-helper`. Steps are skipped with a warning when the package is not installed.
 
+Each step runs in its own PHP process, so it reads your project's `config/ide-helper.php` and sees the models as they
+are on disk after `code:models` rewrote them. ide-helper has no config key for some CLI options, so set those in
+`config/artisan-toolkit.php` (the `--write` default is used when unset):
+
+```php
+'ide_helper' => [
+    'models_options' => ['--write', '--reset'],
+],
+```
+
 ```bash
 php artisan ide:helper
 php artisan ide:helper --no-models
@@ -558,8 +610,8 @@ php artisan ide:helper --no-models
 
 #### `models:generate`
 
-Runs `code:models` (if a package registers it), `ide-helper:models --write` (if installed), then Pint on the first
-`paths.model_scan` directory (if `laravel/pint` is installed). Missing steps are skipped with a warning.
+Runs `code:models` (if a package registers it), `ide-helper:models --write` (if installed), then `pint --dirty`, which
+formats only changed files (if `laravel/pint` is installed). Missing steps are skipped with a warning.
 
 ```bash
 php artisan models:generate

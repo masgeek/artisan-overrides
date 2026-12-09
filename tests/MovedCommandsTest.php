@@ -298,14 +298,57 @@ PHP);
         $this->fakeCommand('ide-helper:generate');
         $this->fakeCommand('ide-helper:meta');
         $this->fakeCommand('ide-helper:models', ['write']);
+        Process::fake();
 
         $this->artisan('ide:helper')->assertExitCode(0);
 
-        $this->assertCount(3, self::$calls);
-        $this->assertStringStartsWith('ide-helper:generate', self::$calls[0]);
-        $this->assertStringStartsWith('ide-helper:meta', self::$calls[1]);
-        $this->assertStringStartsWith('ide-helper:models', self::$calls[2]);
-        $this->assertStringContainsString('"write":true', self::$calls[2]);
+        Process::assertRanTimes(fn () => true, 3);
+        Process::assertRan(fn ($p) => array_slice($p->command, 2) === ['ide-helper:generate']);
+        Process::assertRan(fn ($p) => array_slice($p->command, 2) === ['ide-helper:meta']);
+        Process::assertRan(fn ($p) => array_slice($p->command, 2) === ['ide-helper:models', '--write']);
+    }
+
+    public function test_ide_helper_models_options_come_from_config(): void
+    {
+        $this->fakeCommand('ide-helper:generate');
+        $this->fakeCommand('ide-helper:meta');
+        $this->fakeCommand('ide-helper:models', ['write']);
+        config()->set('artisan-toolkit.ide_helper.models_options', ['--write', '--reset']);
+        Process::fake();
+
+        $this->artisan('ide:helper')->assertExitCode(0);
+
+        Process::assertRan(fn ($p) => array_slice($p->command, 2) === ['ide-helper:models', '--write', '--reset']);
+    }
+
+    public function test_ide_helper_reports_whether_the_config_is_published(): void
+    {
+        $this->fakeCommand('ide-helper:generate');
+        $this->fakeCommand('ide-helper:meta');
+        $this->fakeCommand('ide-helper:models', ['write']);
+        Process::fake();
+
+        $path = config_path('ide-helper.php');
+        $this->assertFileDoesNotExist($path);
+
+        $this->artisan('ide:helper')->expectsOutputToContain('config/ide-helper.php is not published')->assertExitCode(0);
+
+        file_put_contents($path, '<?php return [];');
+
+        try {
+            $this->artisan('ide:helper')->expectsOutputToContain('using your published config/ide-helper.php')->assertExitCode(0);
+        } finally {
+            unlink($path);
+        }
+    }
+
+    public function test_a_failing_fresh_step_stops_ide_helper(): void
+    {
+        $this->fakeCommand('ide-helper:generate');
+        $this->fakeCommand('ide-helper:meta');
+        Process::fake(['*' => Process::result('', 'boom', 2)]);
+
+        $this->artisan('ide:helper')->expectsOutputToContain('ide-helper:generate failed')->assertExitCode(2);
     }
 
     public function test_ide_helper_can_skip_the_models_step(): void
@@ -313,10 +356,11 @@ PHP);
         $this->fakeCommand('ide-helper:generate');
         $this->fakeCommand('ide-helper:meta');
         $this->fakeCommand('ide-helper:models', ['write']);
+        Process::fake();
 
         $this->artisan('ide:helper', ['--no-models' => true])->assertExitCode(0);
 
-        $this->assertCount(2, self::$calls);
+        Process::assertRanTimes(fn () => true, 2);
     }
 
     // models:generate ---------------------------------------------------------
@@ -333,13 +377,13 @@ PHP);
     {
         $this->fakeCommand('code:models');
         $this->fakeCommand('ide-helper:models', ['write']);
+        Process::fake();
 
         $this->artisan('models:generate', ['--no-format' => true])->assertExitCode(0);
 
-        $this->assertCount(2, self::$calls);
+        $this->assertCount(1, self::$calls);
         $this->assertStringStartsWith('code:models', self::$calls[0]);
-        $this->assertStringStartsWith('ide-helper:models', self::$calls[1]);
-        $this->assertStringContainsString('"write":true', self::$calls[1]);
+        Process::assertRanTimes(fn ($p) => array_slice($p->command, 2) === ['ide-helper:models', '--write'], 1);
     }
 
     // dev:serve ---------------------------------------------------------------
