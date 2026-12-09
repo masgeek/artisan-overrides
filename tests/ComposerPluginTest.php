@@ -10,6 +10,8 @@ use Composer\Package\RootPackageInterface;
 use Masgeek\ArtisanToolkit\Composer\Plugin;
 use Masgeek\ArtisanToolkit\Support\Artisan;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 
 final class ComposerPluginTest extends TestCase
 {
@@ -79,5 +81,66 @@ final class ComposerPluginTest extends TestCase
         $plugin->uninstall($composer, $io);
 
         $this->addToAssertionCount(1);
+    }
+
+    public function test_a_consumer_project_loads_the_plugin_and_forwards_alias_arguments(): void
+    {
+        $composer = (new ExecutableFinder)->find('composer');
+
+        if ($composer === null) {
+            $this->markTestSkipped('Composer CLI is not available.');
+        }
+
+        $root = dirname(__DIR__);
+        $dir = sys_get_temp_dir().DIRECTORY_SEPARATOR.'artisan-toolkit-consumer-'.uniqid();
+        mkdir($dir);
+
+        try {
+            file_put_contents($dir.DIRECTORY_SEPARATOR.'composer.json', json_encode([
+                'repositories' => [[
+                    'type' => 'path',
+                    'url' => str_replace('\\', '/', $root),
+                    'options' => ['symlink' => true],
+                ]],
+                'require' => ['masgeek/artisan-toolkit' => '@dev'],
+                'config' => ['allow-plugins' => ['masgeek/artisan-toolkit' => true]],
+                'minimum-stability' => 'dev',
+                'prefer-stable' => true,
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+
+            // A stub artisan exposes the argv the alias forwarded, without needing a Laravel app.
+            file_put_contents(
+                $dir.DIRECTORY_SEPARATOR.'artisan',
+                '<?php echo implode("|", array_slice($argv, 1));',
+            );
+
+            $install = new Process([$composer, 'install', '--no-interaction', '--no-progress'], $dir);
+            $install->setTimeout(300);
+            $install->mustRun();
+
+            // Invoke the script the plugin registered and confirm the extra argument is forwarded.
+            $run = new Process([$composer, 'run-script', 'model:gen', '--', '--flag', 'two words'], $dir);
+            $run->setTimeout(60);
+            $run->mustRun();
+
+            $this->assertStringContainsString('models:generate|--flag|two words', $run->getOutput());
+        } finally {
+            $this->deleteDirectory($dir);
+        }
+    }
+
+    private function deleteDirectory(string $dir): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+
+        foreach ($iterator as $item) {
+            $path = $item->getPathname();
+            $item->isDir() && ! $item->isLink() ? @rmdir($path) : @unlink($path);
+        }
+
+        @rmdir($dir);
     }
 }
