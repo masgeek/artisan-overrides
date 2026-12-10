@@ -9,7 +9,7 @@ vendor/bin/phpunit --filter X # single test
 vendor/bin/pint --test        # check only (CI-style); `vendor/bin/pint` fixes
 ```
 
-- CI runs PHPUnit on PHP 8.2–8.5 (`.github/workflows/unit-test.yml`); coverage + 80% threshold are checked on PHP 8.4 only.
+- CI runs PHPUnit on PHP 8.2–8.5 (`.github/workflows/unit-test.yml`); coverage + the 80% threshold are checked on every PHP version in the matrix.
 
 ## Architecture
 
